@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能质检管理平台</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --success-color: #1cc88a;
+            --info-color: #36b9cc;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --light-bg: #f8f9fc;
+        }
+        body {
+            background-color: var(--light-bg);
+            font-family: 'RunTo', 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .sidebar {
+            height: 100vh;
+            background: linear-gradient(180deg, #4e73df 10%, #224abe 100%);
+            color: white;
+            position: fixed;
+            width: 250px;
+            padding-top: 20px;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,.8);
+            margin: 10px 15px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: #fff;
+            background-color: rgba(255,255,255,0.2);
+            font-weight: bold;
+        }
+        .content-wrapper {
+            margin-left: 250px;
+            padding: 25px;
+        }
+        .card {
+            border: none;
+            border-radius: 0.35rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            transition: transform 0.2s;
+        }
+        .text-xs {
+            font-size: .7rem;
+        }
+        .border-left-primary { border-left: 0.25rem solid var(--primary-color) !important; }
+        .border-left-success { border-left: 0.25rem solid var(--success-color) !important; }
+        .border-left-info { border-left: 0.25rem solid var(--info-color) !important; }
+        .border-left-warning { border-left: 0.25rem solid var(--warning-color) !important; }
+
+        .btn-check-custom {
+            background: linear-gradient(45deg, #4e73df, #224abe);
+            border: none;
+            color: white;
+            padding: 10px 25px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(78, 115, 223, 0.4);
+            transition: all 0.3s;
+        }
+        .btn-check-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 115, 223, 0.6);
+            color: white;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="text-center mb-4">
+        <h4><i class="fas fa-headset me-2"></i>华客智检云</h4>
+        <small class="text-white-50">AI 智能质检系统</small>
+    </div>
+    <ul class="nav flex-column">
+        <li class="nav-item">
+            <a class="nav-link active" href="#" onclick="showSection('dashboard')"><i class="fas fa-tachometer-alt me-2"></i>仪表盘</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('store')"><i class="fas fa-store me-2"></i>门店管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('customer')"><i class="fas fa-user-friends me-2"></i>客服管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('session')"><i class="fas fa-comments me-2"></i>会话管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('rule')"><i class="fas fa-cogs me-2"></i>规则管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('report')"><i class="fas fa-file-alt me-2"></i>报告管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="showSection('warning')"><i class="fas fa-exclamation-triangle me-2"></i>预警管理</a>
+        </li>
+    </ul>
+</div>
+
+<!-- Main Content -->
+<div class="content-wrapper">
+
+    <!-- Topbar -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">质检概览仪表盘</h1>
+        <button class="btn btn-check-custom" onclick="startFullAnalysis()">
+            <i class="fas fa-robot me-2"></i>一键全量AI质检
+        </button>
+    </div>
+
+    <!-- Stats Cards Row -->
+    <div class="row mb-4">
+        <!-- Total Sessions -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">会话数据总量</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="total-count">...</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-database fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analyzed Count -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">已完成质检</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="analyzed-count">...</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pass Rate -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">总体通过率</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="pass-rate">...</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percent fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning Count -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">违规会话数</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" id="violation-count">...</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Tables Row -->
+    <div class="row">
+        <!-- Chart -->
+        <div class="col-lg-5 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">质检结果分布</h6>
+                </div>
+                <div class="card-body">
+                    <div id="pie-chart" style="height: 350px;"></div>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">违规类型排行</h6>
+                </div>
+                <div class="card-body">
+                     <ul class="list-group list-group-flush" id="violation-types">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                             暂无数据
+                        </li>
+                     </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="col-lg-7 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">最新质检预警明细 (实时)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>会话ID</th>
+                                    <th>门店/客服</th>
+                                    <th>得分</th>
+                                    <th>详情</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-table-body">
+                                <tr>
+                                    <td colspan="5" class="text-center">加载中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 门店管理 Section -->
+    <div id="section-store" style="display:none;">
+        <div class="container-fluid">
+            <h2 class="mt-4 mb-3"><i class="fas fa-store me-2"></i>门店管理</h2>
+            <div class="mb-3">
+                <button class="btn btn-success" onclick="openStoreForm()"><i class="fas fa-plus me-1"></i>新增门店</button>
+            </div>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>门店名称</th>
+                        <th>门店编码</th>
+                        <th>所属集团</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="store-table-body">
+                    <tr><td colspan="6" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- 门店表单Modal -->
+        <div class="modal fade" id="storeModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="storeModalLabel">门店信息</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="store-form">
+                            <input type="hidden" id="store-id">
+                            <div class="mb-3">
+                                <label for="store-name" class="form-label">门店名称</label>
+                                <input type="text" class="form-control" id="store-name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="store-code" class="form-label">门店编码</label>
+                                <input type="text" class="form-control" id="store-code" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="group-name" class="form-label">所属集团</label>
+                                <input type="text" class="form-control" id="group-name">
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客服管理 Section -->
+    <div id="section-customer" style="display:none;">
+        <div class="container-fluid">
+            <h2 class="mt-4 mb-3"><i class="fas fa-user-friends me-2"></i>客服管理</h2>
+            <div class="mb-3">
+                <button class="btn btn-success" onclick="openCustomerForm()"><i class="fas fa-plus me-1"></i>新增客服</button>
+            </div>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>客服姓名</th>
+                        <th>工号</th>
+                        <th>所属门店ID</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="customer-table-body">
+                    <tr><td colspan="6" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- 客服表单Modal -->
+        <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="customerModalLabel">客服信息</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="customer-form">
+                            <input type="hidden" id="customer-id">
+                            <div class="mb-3">
+                                <label for="customer-name" class="form-label">客服姓名</label>
+                                <input type="text" class="form-control" id="customer-name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="customer-no" class="form-label">工号</label>
+                                <input type="text" class="form-control" id="customer-no" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="customer-store-id" class="form-label">所属门店ID</label>
+                                <input type="number" class="form-control" id="customer-store-id" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 规则管理 Section -->
+    <div id="section-rule" style="display:none;">
+        <div class="container-fluid">
+            <h2 class="mt-4 mb-3"><i class="fas fa-cogs me-2"></i>规则管理</h2>
+            <div class="mb-3">
+                <button class="btn btn-success" onclick="openRuleForm()"><i class="fas fa-plus me-1"></i>新增规则</button>
+            </div>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>规则名称</th>
+                        <th>规则类型</th>
+                        <th>分值</th>
+                        <th>关键词</th>
+                        <th>启用</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="rule-table-body">
+                    <tr><td colspan="7" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- 规则表单Modal -->
+        <div class="modal fade" id="ruleModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="ruleModalLabel">规则信息</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="rule-form">
+                            <input type="hidden" id="rule-id">
+                            <div class="mb-3">
+                                <label for="rule-name" class="form-label">规则名称</label>
+                                <input type="text" class="form-control" id="rule-name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rule-type" class="form-label">规则类型</label>
+                                <input type="text" class="form-control" id="rule-type" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rule-score" class="form-label">分值</label>
+                                <input type="number" class="form-control" id="rule-score" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rule-keywords" class="form-label">关键词</label>
+                                <input type="text" class="form-control" id="rule-keywords">
+                            </div>
+                            <div class="mb-3">
+                                <label for="rule-enabled" class="form-label">启用</label>
+                                <select class="form-select" id="rule-enabled">
+                                    <option value="1">启用</option>
+                                    <option value="0">禁用</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报告管理 Section -->
+    <div id="section-report" style="display:none;">
+        <div class="container-fluid">
+            <h2 class="mt-4 mb-3"><i class="fas fa-file-alt me-2"></i>报告管理</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>会话ID</th>
+                        <th>门店ID</th>
+                        <th>客服ID</th>
+                        <th>总分</th>
+                        <th>扣分</th>
+                        <th>是否通过</th>
+                        <th>检查时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="report-table-body-mgr">
+                    <tr><td colspan="9" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 预警管理 Section -->
+    <div id="section-warning" style="display:none;">
+        <div class="container-fluid">
+            <h2 class="mt-4 mb-3"><i class="fas fa-exclamation-triangle me-2"></i>预警管理</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>报告ID</th>
+                        <th>会话ID</th>
+                        <th>门店ID</th>
+                        <th>客服ID</th>
+                        <th>违规类型</th>
+                        <th>违规内容</th>
+                        <th>预警级别</th>
+                        <th>是否处理</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="warning-table-body">
+                    <tr><td colspan="11" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingModal">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <h4 class="mt-3 text-primary">AI 引擎正在执行全量质检...</h4>
+    <p class="text-muted">正在分析语义、匹配规则、生成评分报表</p>
+</div>
+
+<!-- Modal for Code Preview (Optional) -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">质检详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="detail-json" class="bg-light p-3 border rounded"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript Logic -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Initialize Chart
+    var chartDom = document.getElementById('pie-chart');
+    var myChart = echarts.init(chartDom);
+    var chartOption = {
+        tooltip: {
+            trigger: 'item'
+        },
+        legend: {
+            bottom: '5%',
+            left: 'center'
+        },
+        color: ['#1cc88a', '#e74a3b'],
+        series: [
+            {
+                name: '质检结果',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                avoidLabelOverlap: false,
+                itemStyle: {
+                    borderRadius: 10,
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                label: {
+                    show: false,
+                    position: 'center'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: 20,
+                        fontWeight: 'bold'
+                    }
+                },
+                labelLine: {
+                    show: false
+                },
+                data: [
+                    { value: 0, name: '合格' },
+                    { value: 0, name: '违规' }
+                ]
+            }
+        ]
+    };
+    myChart.setOption(chartOption);
+
+    // Initial Load
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchStats();
+        fetchReports();
+    });
+
+    function fetchStats() {
+        fetch('/stats/pass-rate')
+            .then(response => response.json())
+            .then(res => {
+                if (res.code === 200) {
+                    const data = res.data;
+                    document.getElementById('total-count').innerText = data.total || 0;
+                    document.getElementById('analyzed-count').innerText = data.total || 0; // In this demo, analyzed = total
+
+                    const passRate = data.passRate || "0%";
+                    document.getElementById('pass-rate').innerText = typeof passRate === 'number' ? (passRate * 100).toFixed(2) + '%' : passRate;
+
+                    const passed = data.passed || 0;
+                    const total = data.total || 0;
+                    const failed = total - passed;
+
+                    document.getElementById('violation-count').innerText = failed;
+
+                    // Update Chart
+                    if (total > 0) {
+                         myChart.setOption({
+                            series: [{
+                                data: [
+                                    { value: passed, name: '合格' },
+                                    { value: failed, name: '违规' }
+                                ]
+                            }]
+                        });
+                    }
+                }
+            });
+    }
+
+    function fetchReports() {
+        const tbody = document.getElementById('report-table-body');
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">加载中...</td></tr>';
+
+        fetch('/stats/reports')
+            .then(response => response.json())
+            .then(res => {
+                if (res.code === 200) {
+                    const reports = res.data;
+                    tbody.innerHTML = '';
+
+                    if (!reports || reports.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center">暂无质检数据，请点击右上角“一键全量AI质检”</td></tr>';
+                        return;
+                    }
+
+                    // Show only first 20 for performance in MVP
+                    const displayReports = reports.slice(0, 20);
+
+                    displayReports.forEach(report => {
+                        const tr = document.createElement('tr');
+                        const statusBadge = report.passed
+                            ? '<span class="badge bg-success">合格</span>'
+                            : '<span class="badge bg-danger">违规</span>';
+
+                        let violationText = "无";
+                        if (!report.passed) {
+                            try {
+                                const details = JSON.parse(report.checkResult);
+                                const violations = details.filter(d => !d.passed).map(d => d.violationContent).join("; ");
+                                violationText = violations.length > 20 ? violations.substring(0, 20) + "..." : violations;
+                            } catch(e) {}
+                        }
+
+                        tr.innerHTML = `
+                            <td>${report.sessionId}</td>
+                            <td>门店${report.storeId} / 客服${report.serviceId}</td>
+                            <td class="font-weight-bold ${report.totalScore < 60 ? 'text-danger' : 'text-dark'}">${report.totalScore}</td>
+                            <td><small class="text-muted">${violationText}</small></td>
+                            <td>${statusBadge}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            });
+    }
+
+    function startFullAnalysis() {
+        document.getElementById('loadingModal').style.display = 'flex';
+
+        fetch('/session/analyze-all', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(res => {
+            setTimeout(() => { // Fake simple delay for better UX feel
+                document.getElementById('loadingModal').style.display = 'none';
+                if (res.code === 200) {
+                    alert('分析完成！' + res.data.message);
+                    fetchStats();
+                    fetchReports();
+                } else {
+                    alert('分析失败：' + res.message);
+                }
+            }, 1000);
+        })
+        .catch(err => {
+            document.getElementById('loadingModal').style.display = 'none';
+            alert('请求异常');
+        });
+    }
+
+    // Simulation Logic
+    let simulationInterval = null;
+
+    function toggleSimulation() {
+        const btn = document.getElementById('sim-btn');
+        if (simulationInterval) {
+            clearInterval(simulationInterval);
+            simulationInterval = null;
+            btn.innerHTML = '<i class="fas fa-play me-2"></i>开启实时模拟接入';
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-primary');
+        } else {
+            // 每3秒生成一条
+            simulationInterval = setInterval(generateOneData, 3000);
+            btn.innerHTML = '<i class="fas fa-stop me-2"></i>停止模拟接入';
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-danger');
+
+            // 立即执行一次
+            generateOneData();
+        }
+    }
+
+    function generateOneData() {
+        fetch('/simulation/generate-one', { method: 'POST' })
+            .then(res => res.json())
+            .then data => {
+                if(data.code === 200) {
+                    // Update Table
+                    updateTableWithNewRow(data.data.report);
+                    // Update Stats
+                    fetchStats();
+                }
+            })
+            .catch(err => console.error("Simulation error:", err));
+    }
+
+    function updateTableWithNewRow(report) {
+        if(!report) return;
+
+        const tbody = document.getElementById('report-table-body');
+
+        // Remove "Loading" or "No Data" row if exists
+        if (tbody.children.length === 1 && tbody.children[0].innerText.includes('暂无')) {
+            tbody.innerHTML = '';
+        }
+
+        const tr = document.createElement('tr');
+        // Add highlight animation class
+        tr.style.backgroundColor = "#e8f0fe"; // gentle blue highlight
+        setTimeout(() => tr.style.backgroundColor = "", 1000); // fade out
+
+        const statusBadge = report.passed
+            ? '<span class="badge bg-success">合格</span>'
+            : '<span class="badge bg-danger">违规</span>';
+
+        let violationText = "无";
+        if (!report.passed) {
+            try {
+                const details = JSON.parse(report.checkResult);
+                const violations = details.filter(d => !d.passed).map(d => d.violationContent).join("; ");
+                violationText = violations.length > 20 ? violations.substring(0, 20) + "..." : violations;
+            } catch(e) {}
+        }
+
+        tr.innerHTML = `
+            <td>${report.sessionId}</td>
+            <td>门店${report.storeId} / 客服${report.serviceId}</td>
+            <td class="font-weight-bold ${report.totalScore < 60 ? 'text-danger' : 'text-dark'}">${report.totalScore}</td>
+            <td><small class="text-muted">${violationText}</small></td>
+            <td>${statusBadge}</td>
+        `;
+
+        // Insert at top
+        tbody.insertBefore(tr, tbody.firstChild);
+
+        // Keep only 20 rows
+        while(tbody.children.length > 20) {
+            tbody.removeChild(tbody.lastChild);
+        }
+    }
+
+    function showSection(section) {
+        // 隐藏所有section
+        document.querySelectorAll('.content-wrapper > div[id^="section-"]').forEach(el => el.style.display = 'none');
+        // 显示选中section
+        if(section === 'dashboard') {
+            document.querySelector('.content-wrapper > .row').style.display = 'block';
+        } else {
+            document.querySelector('.content-wrapper > .row').style.display = 'none';
+            const sec = document.getElementById('section-' + section);
+            if(sec) sec.style.display = 'block';
+            if(section === 'store') loadStoreTable();
+            if(section === 'customer') loadCustomerTable();
+            if(section === 'rule') loadRuleTable();
+            if(section === 'report') loadReportTableMgr();
+            if(section === 'warning') loadWarningTable();
+        }
+    }
+
+    // 门店管理 CRUD
+    function loadStoreTable() {
+        fetch('/api/store/list').then(r=>r.json()).then(res => {
+            const tbody = document.getElementById('store-table-body');
+            tbody.innerHTML = '';
+            if(res.code === 200 && res.data && res.data.length) {
+                res.data.forEach(store => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${store.id}</td>
+                        <td>${store.storeName}</td>
+                        <td>${store.storeCode}</td>
+                        <td>${store.groupName||''}</td>
+                        <td>${store.createTime||''}</td>
+                        <td>
+                            <button class='btn btn-sm btn-primary' onclick='editStore(${JSON.stringify(store)})'>编辑</button>
+                            <button class='btn btn-sm btn-danger ms-1' onclick='deleteStore(${store.id})'>删除</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">暂无数据</td></tr>';
+            }
+        });
+    }
+    function openStoreForm() {
+        document.getElementById('store-id').value = '';
+        document.getElementById('store-name').value = '';
+        document.getElementById('store-code').value = '';
+        document.getElementById('group-name').value = '';
+        new bootstrap.Modal(document.getElementById('storeModal')).show();
+    }
+    function editStore(store) {
+        document.getElementById('store-id').value = store.id;
+        document.getElementById('store-name').value = store.storeName;
+        document.getElementById('store-code').value = store.storeCode;
+        document.getElementById('group-name').value = store.groupName||'';
+        new bootstrap.Modal(document.getElementById('storeModal')).show();
+    }
+    document.getElementById('store-form').onsubmit = function(e) {
+        e.preventDefault();
+        const id = document.getElementById('store-id').value;
+        const name = document.getElementById('store-name').value;
+        const code = document.getElementById('store-code').value;
+        const group = document.getElementById('group-name').value;
+        fetch('/api/store/save', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({id, storeName: name, storeCode: code, groupName: group})
+        }).then(r=>r.json()).then(res => {
+            if(res.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('storeModal')).hide();
+                loadStoreTable();
+            } else {
+                alert('保存失败：'+res.message);
+            }
+        });
+    };
+    function deleteStore(id) {
+        if(!confirm('确定要删除该门店吗？')) return;
+        fetch('/api/store/' + id, {method:'DELETE'}).then(r=>r.json()).then(res => {
+            if(res.code === 200) loadStoreTable();
+            else alert('删除失败：'+res.message);
+        });
+    }
+
+    // 客服管理 CRUD
+    function loadCustomerTable() {
+        fetch('/api/customer-service/list').then(r=>r.json()).then(res => {
+            const tbody = document.getElementById('customer-table-body');
+            tbody.innerHTML = '';
+            if(res.code === 200 && res.data && res.data.length) {
+                res.data.forEach(cs => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${cs.id}</td>
+                        <td>${cs.serviceName}</td>
+                        <td>${cs.serviceNo}</td>
+                        <td>${cs.storeId}</td>
+                        <td>${cs.createTime||''}</td>
+                        <td>
+                            <button class='btn btn-sm btn-primary' onclick='editCustomer(${JSON.stringify(cs)})'>编辑</button>
+                            <button class='btn btn-sm btn-danger ms-1' onclick='deleteCustomer(${cs.id})'>删除</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">暂无数据</td></tr>';
+            }
+        });
+    }
+    function openCustomerForm() {
+        document.getElementById('customer-id').value = '';
+        document.getElementById('customer-name').value = '';
+        document.getElementById('customer-no').value = '';
+        document.getElementById('customer-store-id').value = '';
+        new bootstrap.Modal(document.getElementById('customerModal')).show();
+    }
+    function editCustomer(cs) {
+        document.getElementById('customer-id').value = cs.id;
+        document.getElementById('customer-name').value = cs.serviceName;
+        document.getElementById('customer-no').value = cs.serviceNo;
+        document.getElementById('customer-store-id').value = cs.storeId;
+        new bootstrap.Modal(document.getElementById('customerModal')).show();
+    }
+    document.getElementById('customer-form').onsubmit = function(e) {
+        e.preventDefault();
+        const id = document.getElementById('customer-id').value;
+        const serviceName = document.getElementById('customer-name').value;
+        const serviceNo = document.getElementById('customer-no').value;
+        const storeId = document.getElementById('customer-store-id').value;
+        fetch('/api/customer-service/save', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({id, serviceName, serviceNo, storeId})
+        }).then(r=>r.json()).then(res => {
+            if(res.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('customerModal')).hide();
+                loadCustomerTable();
+            } else {
+                alert('保存失败：'+res.message);
+            }
+        });
+    };
+    function deleteCustomer(id) {
+        if(!confirm('确定要删除该客服吗？')) return;
+        fetch('/api/customer-service/' + id, {method:'DELETE'}).then(r=>r.json()).then(res => {
+            if(res.code === 200) loadCustomerTable();
+            else alert('删除失败：'+res.message);
+        });
+    }
+
+    // 规则管理 CRUD
+    function loadRuleTable() {
+        fetch('/rule/list').then(r=>r.json()).then(res => {
+            const tbody = document.getElementById('rule-table-body');
+            tbody.innerHTML = '';
+            if(res.code === 200 && res.data && res.data.length) {
+                res.data.forEach(rule => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${rule.id}</td>
+                        <td>${rule.ruleName}</td>
+                        <td>${rule.ruleType}</td>
+                        <td>${rule.score}</td>
+                        <td>${rule.keywords||''}</td>
+                        <td>${rule.enabled==1?'启用':'禁用'}</td>
+                        <td>
+                            <button class='btn btn-sm btn-primary' onclick='editRule(${JSON.stringify(rule)})'>编辑</button>
+                            <button class='btn btn-sm btn-danger ms-1' onclick='deleteRule(${rule.id})'>删除</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">暂无数据</td></tr>';
+            }
+        });
+    }
+    function openRuleForm() {
+        document.getElementById('rule-id').value = '';
+        document.getElementById('rule-name').value = '';
+        document.getElementById('rule-type').value = '';
+        document.getElementById('rule-score').value = '';
+        document.getElementById('rule-keywords').value = '';
+        document.getElementById('rule-enabled').value = '1';
+        new bootstrap.Modal(document.getElementById('ruleModal')).show();
+    }
+    function editRule(rule) {
+        document.getElementById('rule-id').value = rule.id;
+        document.getElementById('rule-name').value = rule.ruleName;
+        document.getElementById('rule-type').value = rule.ruleType;
+        document.getElementById('rule-score').value = rule.score;
+        document.getElementById('rule-keywords').value = rule.keywords||'';
+        document.getElementById('rule-enabled').value = rule.enabled;
+        new bootstrap.Modal(document.getElementById('ruleModal')).show();
+    }
+    document.getElementById('rule-form').onsubmit = function(e) {
+        e.preventDefault();
+        const id = document.getElementById('rule-id').value;
+        const ruleName = document.getElementById('rule-name').value;
+        const ruleType = document.getElementById('rule-type').value;
+        const score = document.getElementById('rule-score').value;
+        const keywords = document.getElementById('rule-keywords').value;
+        const enabled = document.getElementById('rule-enabled').value;
+        fetch('/rule/save', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({id, ruleName, ruleType, score, keywords, enabled})
+        }).then(r=>r.json()).then(res => {
+            if(res.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('ruleModal')).hide();
+                loadRuleTable();
+            } else {
+                alert('保存失败：'+res.message);
+            }
+        });
+    };
+    function deleteRule(id) {
+        if(!confirm('确定要删除该规则吗？')) return;
+        fetch('/rule/' + id, {method:'DELETE'}).then(r=>r.json()).then(res => {
+            if(res.code === 200) loadRuleTable();
+            else alert('删除失败：'+res.message);
+        });
+    }
+
+    // 报告管理
+    function loadReportTableMgr() {
+        fetch('/api/report/list').then r=>r.json()).then(res => {
+            const tbody = document.getElementById('report-table-body-mgr');
+            tbody.innerHTML = '';
+            if(res.code === 200 && res.data && res.data.length) {
+                res.data.forEach(report => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${report.id}</td>
+                        <td>${report.sessionId}</td>
+                        <td>${report.storeId}</td>
+                        <td>${report.serviceId}</td>
+                        <td>${report.totalScore}</td>
+                        <td>${report.deductScore}</td>
+                        <td>${report.passed?'通过':'未通过'}</td>
+                        <td>${report.checkTime||''}</td>
+                        <td><button class='btn btn-sm btn-danger' onclick='deleteReport(${report.id})'>删除</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">暂无数据</td></tr>';
+            }
+        });
+    }
+    function deleteReport(id) {
+        if(!confirm('确定要删除该报告吗？')) return;
+        fetch('/api/report/' + id, {method:'DELETE'}).then(r=>r.json()).then(res => {
+            if(res.code === 200) loadReportTableMgr();
+            else alert('删除失败：'+res.message);
+        });
+    }
+
+    // 预警管理
+    function loadWarningTable() {
+        fetch('/api/warning/list').then(r=>r.json()).then(res => {
+            const tbody = document.getElementById('warning-table-body');
+            tbody.innerHTML = '';
+            if(res.code === 200 && res.data && res.data.length) {
+                res.data.forEach(w => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${w.id}</td>
+                        <td>${w.reportId}</td>
+                        <td>${w.sessionId}</td>
+                        <td>${w.storeId}</td>
+                        <td>${w.serviceId}</td>
+                        <td>${w.violationType||''}</td>
+                        <td>${w.violationContent||''}</td>
+                        <td>${w.warningLevel||''}</td>
+                        <td>${w.handled?'已处理':'未处理'}</td>
+                        <td>${w.createTime||''}</td>
+                        <td><button class='btn btn-sm btn-danger' onclick='deleteWarning(${w.id})'>删除</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center">暂无数据</td></tr>';
+            }
+        });
+    }
+    function deleteWarning(id) {
+        if(!confirm('确定要删除该预警吗？')) return;
+        fetch('/api/warning/' + id, {method:'DELETE'}).then(r=>r.json()).then(res => {
+            if(res.code === 200) loadWarningTable();
+            else alert('删除失败：'+res.message);
+        });
+    }
+</script>
+</body>
+</html>
+

@@ -1,0 +1,57 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+Logs/
+app.log
+app_bat.log
+server_8081.log
+server_out.log
+hotel_review_data.sql
+mock_hotel_session_data.sql
+do_import.bat
+run_importer.bat
+start_app_8081.bat
+*.log
+*.sql
+*.bat
+
+# 数据和临时文件
+/data/
+!/data/携程酒店评论数据集_readme.md
+# 忽略 MySQL 数据目录
+mysql/data/
+# 忽略 MySQL 日志和临时文件
+mysql/*.log
+*.sock
+# 排除所有日志和SQL、批处理、临时数据文件
